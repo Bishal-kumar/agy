@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track and share Google Cloud BigQuery release notes and updates. Select and tweet updates instantly.">
+    <title>BigQuery Release Notes Tracker</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="bq-logo"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery Updates</h1>
+                    <p class="subtitle">Release Notes Console</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <span id="sync-time" class="sync-time">Not synced</span>
+                <button id="btn-refresh" class="btn btn-primary" aria-label="Refresh release notes">
+                    <i data-lucide="refresh-cw" class="icon-refresh"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Controls Section (Search & Filter) -->
+        <section class="controls-panel glass-panel" aria-label="Search and Filter Controls">
+            <div class="search-wrapper">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search updates (e.g., vector search, gemini)..." aria-label="Search release notes">
+                <button id="clear-search" class="btn-clear" style="display: none;" aria-label="Clear search">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="filters-container">
+                <div class="filter-label">Filter by:</div>
+                <div class="filter-chips" id="filter-chips">
+                    <button class="chip active" data-category="all" id="chip-all">
+                        All <span class="count-badge" id="count-all">0</span>
+                    </button>
+                    <!-- Other chips will be rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="content-grid" id="notes-grid">
+            <!-- Loading Skeleton -->
+            <div class="skeleton-card glass-panel">
+                <div class="sk-header">
+                    <div class="sk-badge"></div>
+                    <div class="sk-date"></div>
+                </div>
+                <div class="sk-body">
+                    <div class="sk-line"></div>
+                    <div class="sk-line"></div>
+                    <div class="sk-line short"></div>
+                </div>
+            </div>
+            <div class="skeleton-card glass-panel">
+                <div class="sk-header">
+                    <div class="sk-badge"></div>
+                    <div class="sk-date"></div>
+                </div>
+                <div class="sk-body">
+                    <div class="sk-line"></div>
+                    <div class="sk-line"></div>
+                    <div class="sk-line short"></div>
+                </div>
+            </div>
+            <div class="skeleton-card glass-panel">
+                <div class="sk-header">
+                    <div class="sk-badge"></div>
+                    <div class="sk-date"></div>
+                </div>
+                <div class="sk-body">
+                    <div class="sk-line"></div>
+                    <div class="sk-line"></div>
+                    <div class="sk-line short"></div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state glass-panel" style="display: none;">
+            <i data-lucide="inbox" class="empty-icon"></i>
+            <h2>No Updates Found</h2>
+            <p>Try adjusting your search terms or filters.</p>
+        </div>
+    </div>
+
+    <!-- Tweet Modal -->
+    <div class="modal-overlay" id="tweet-modal" style="display: none;">
+        <div class="modal-container glass-panel">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i data-lucide="twitter" class="twitter-icon"></i>
+                    <h2>Share Update to X / Twitter</h2>
+                </div>
+                <button class="btn-close" id="btn-close-modal" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Selected Note Preview Info -->
+                <div class="note-preview-info">
+                    <span class="preview-badge" id="preview-badge">Feature</span>
+                    <span class="preview-date" id="preview-date">June 17, 2026</span>
+                </div>
+                
+                <!-- Tweet Textarea & Limit Indicator -->
+                <div class="tweet-editor-wrapper">
+                    <textarea id="tweet-textarea" placeholder="What's happening?" maxlength="500"></textarea>
+                    
+                    <div class="editor-footer">
+                        <button id="btn-auto-shorten" class="btn btn-secondary btn-sm" title="Shorten description to fit character limit">
+                            <i data-lucide="sparkles"></i> Auto-Shorten
+                        </button>
+                        
+                        <div class="character-counter">
+                            <svg class="progress-ring" width="30" height="30">
+                                <circle class="progress-ring__bg" stroke="#333" stroke-width="2" fill="transparent" r="12" cx="15" cy="15"/>
+                                <circle class="progress-ring__circle" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="12" cx="15" cy="15" stroke-dasharray="75.39" stroke-dashoffset="75.39"/>
+                            </svg>
+                            <span id="char-count" class="char-count-text">280</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Warning message when exceeding Twitter character limit -->
+                <div id="length-warning" class="warning-box" style="display: none;">
+                    <i data-lucide="alert-circle" class="warning-icon"></i>
+                    <span>Your text exceeds Twitter's 280-character limit. You can still tweet, but it may require a Premium account or get truncated. Use <strong>Auto-Shorten</strong> to fit standard tweets.</span>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-copy-tweet">
+                    <i data-lucide="copy"></i> Copy Text
+                </button>
+                <button class="btn btn-primary" id="btn-post-tweet">
+                    <i data-lucide="external-link"></i> Open in Twitter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast" style="display: none;">
+        <i data-lucide="check-circle" class="toast-icon"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        lucide.createIcons();
+    </script>
+    
+    <!-- Custom App Script -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
